@@ -80,18 +80,38 @@ public final class ScriptManager {
     }
 
     public synchronized OperationResult reload() {
-        scripts.clear(); commands.clear(); errors.clear();
-        try {
-            Files.createDirectories(scriptsDirectory);
-            try (var paths = Files.list(scriptsDirectory)) {
-                for (Path path : paths.filter(Files::isRegularFile)
-                        .filter(p -> p.getFileName().toString().endsWith(".sk") || (enableHeavySk && p.getFileName().toString().endsWith(".heavysk")))
-                        .sorted().toList()) parsePath(path);
+    scripts.clear();
+    commands.clear();
+    errors.clear();
+
+    try {
+        Files.createDirectories(scriptsDirectory);
+
+        try (var paths = Files.walk(scriptsDirectory)) {
+            for (Path path : paths
+                    .filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".sk")
+                            || (enableHeavySk && p.toString().endsWith(".heavysk")))
+                    .sorted()
+                    .toList()) {
+                parsePath(path);
             }
-        } catch (IOException e) {
-            return new OperationResult(false, 0, "Could not scan scripts: " + e.getMessage());
         }
-        return new OperationResult(errors.isEmpty(), scripts.size(), "Loaded " + scripts.size() + " script(s)/package(s), registered " + commands.size() + " command(s), " + errors.size() + " error(s).");
+
+    } catch (IOException e) {
+        return new OperationResult(
+            false, 0, "Could not scan scripts: " + e.getMessage()
+        );
+    }
+
+    return new OperationResult(
+        errors.isEmpty(),
+        scripts.size(),
+        "Loaded " + scripts.size()
+            + " script(s)/package(s), registered "
+            + commands.size() + " command(s), "
+            + errors.size() + " error(s)."
+    );
     }
 
     public synchronized OperationResult load(String name) {
