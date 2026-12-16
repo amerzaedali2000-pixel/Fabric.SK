@@ -1,4 +1,4 @@
-name: Build Fabric.SK
+ name: Build Fabric.SK
 
 on:
   push:
